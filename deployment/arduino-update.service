@@ -1,0 +1,13 @@
+[Unit]
+Description=Update the website to the latest tested GitHub commit
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=arduino
+WorkingDirectory=/home/arduino/website
+# NVM is not loaded automatically by systemd. Use the installed Node directory.
+Environment="PATH=/home/arduino/.nvm/versions/node/v26.15.0/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/bin/bash /home/arduino/website/scripts/deploy-arduino.sh
+TimeoutStartSec=10min

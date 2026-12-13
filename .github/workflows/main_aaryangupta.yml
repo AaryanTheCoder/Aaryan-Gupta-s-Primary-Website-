@@ -1,7 +1,4 @@
-# Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
-# More GitHub Actions for Azure: https://github.com/Azure/actions
-
-name: Build and deploy Node.js app to Azure Web App - aaryangupta
+name: Test and publish Arduino deployment
 
 on:
   push:
@@ -9,9 +6,17 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: arduino-deployment
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read #This is required for actions/checkout
 
@@ -30,37 +35,20 @@ jobs:
           npm run build --if-present
           npm run test --if-present
 
-      - name: Upload artifact for deployment job
-        uses: actions/upload-artifact@v4
-        with:
-          name: node-app
-          path: .
-
-  deploy:
+  publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs: build
+    if: github.ref == 'refs/heads/main'
     permissions:
-      id-token: write #This is required for requesting the JWT
-      contents: read #This is required for actions/checkout
+      contents: write
 
     steps:
-      - name: Download artifact from build job
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: node-app
-      
-      - name: Login to Azure
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_22643387E82449D79111D884A29938BB }}
-          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_FF013C04A0F74630B116B7112FE4A567 }}
-          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_95E4C2E8F4AB440880DEEA46CE395BE6 }}
+          fetch-depth: 0
 
-      - name: 'Deploy to Azure Web App'
-        id: deploy-to-webapp
-        uses: azure/webapps-deploy@v3
-        with:
-          app-name: 'aaryangupta'
-          slot-name: 'Production'
-          package: .
-          
+      # Only tested commits reach this branch. The Arduino checks it on a timer.
+      # A normal push also refuses to replace a newer deployment with an older one.
+      - name: Publish tested commit
+        run: git push origin HEAD:refs/heads/deploy/arduino

@@ -1,0 +1,11 @@
+[Unit]
+Description=Check GitHub for a tested website update every two minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+AccuracySec=10s
+Unit=arduino-update.service
+
+[Install]
+WantedBy=timers.target
